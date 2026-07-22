@@ -75,6 +75,7 @@ mod tests {
     use axum::body::Body;
     use axum::http::{header, Request, StatusCode};
     use http_body_util::BodyExt;
+    use mcp_scanner::consts::CURRENT_SCANNER_VERSION;
     use tower::ServiceExt;
 
     use super::router;
@@ -112,7 +113,7 @@ mod tests {
         assert_eq!(response.status(), StatusCode::OK);
         let json = body_json(response).await;
         assert_eq!(json["ok"], true);
-        assert_eq!(json["scannerVersion"], 9);
+        assert_eq!(json["scannerVersion"], CURRENT_SCANNER_VERSION);
     }
 
     #[tokio::test]
@@ -128,19 +129,16 @@ mod tests {
         let json = body_json(response).await;
         assert_eq!(json["hasMcpConfig"], true);
         assert_eq!(json["fileCount"], 1);
-        assert_eq!(json["scannerVersion"], 9);
+        assert_eq!(json["scannerVersion"], CURRENT_SCANNER_VERSION);
         assert!(json["findings"].is_array());
     }
 
-    // Wire parity: first-party findings omit `source` (serde skips the
-    // default "vettd") — the suite's adapter relies on this and fills the
-    // field itself. If this test breaks, that adapter contract changed.
-    //
-    // With the stub engine the findings array is empty, so we verify the
-    // structure is still well-formed. Once the real scanner is plugged in,
-    // the non-empty assertion should be re-enabled.
+    // The `source`-omission wire contract itself is covered by
+    // mcp_scanner::finding::tests::default_source_is_omitted_on_the_wire.
+    // This test only checks the stub engine returns a well-formed (empty)
+    // findings array end to end through the shim.
     #[tokio::test]
-    async fn first_party_findings_omit_source_on_the_wire() {
+    async fn stub_returns_well_formed_empty_findings() {
         let response = router()
             .oneshot(scan_request(serde_json::json!({
                 "textFiles": {"mcp.json": "{\"mcpServers\": {}}"},

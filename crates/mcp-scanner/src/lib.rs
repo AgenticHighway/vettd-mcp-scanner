@@ -8,12 +8,13 @@
 //!
 //! ## Entry point
 //!
-//! ```ignore
+//! ```
 //! use mcp_scanner::{scan_asset, ScanResult};
 //! use std::collections::HashMap;
 //!
-//! let text_files: HashMap<String, String> = /* caller loads from disk or zip */;
-//! let all_paths: Vec<String>              = /* all paths including binaries */;
+//! // Caller loads text_files from disk or a zip; all_paths includes binaries too.
+//! let text_files: HashMap<String, String> = HashMap::new();
+//! let all_paths: Vec<String> = Vec::new();
 //!
 //! let result: ScanResult = scan_asset(&text_files, &all_paths);
 //! ```

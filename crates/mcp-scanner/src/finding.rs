@@ -27,8 +27,8 @@ fn is_default_source(s: &str) -> bool {
 /// A single check result produced by the scanner for one asset.
 ///
 /// Maps onto `AssetFinding` in the vettd web app (`packages/types/src/asset-finding.ts`).
-/// Fields that are server-computed (`id`, `skillAuditId`, `fingerprint`, `sources`, `index`)
-/// are not present here — the scanner does not emit them.
+/// Fields that are server-computed (`id`, the audit foreign key, `fingerprint`, `sources`,
+/// `index`) are not present here — the scanner does not emit them.
 ///
 /// **Wire format note**: The `detail` field on file-specific findings must embed the
 /// source location using the format `"Detected in <filepath>:<linenum> — \`snippet\`"`.
@@ -41,8 +41,13 @@ fn is_default_source(s: &str) -> bool {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Finding {
-    /// Rule identifier (`VTD-0001`–`VTD-0123` for built-in rules; upstream ID for
-    /// external scanners). Empty string when not applicable.
+    /// Rule identifier: `VTD-####` for built-in rules, upstream ID for external
+    /// scanners. Empty string when not applicable (i.e. the current stub).
+    ///
+    /// **No `VTD-####` block is allocated for mcp-scanner yet.** `VTD-####` is a
+    /// shared numbering scheme across vettd scanners (see cisco-rule-mapping.ts
+    /// and the skill scanner's own rules for existing allocations) — claim a
+    /// block from that shared registry before assigning real rule IDs here.
     #[serde(default)]
     pub rule_id: String,
 
@@ -230,6 +235,18 @@ mod tests {
         assert!(
             v.get("filepath").is_none(),
             "filepath must be absent (not null) when None"
+        );
+    }
+
+    #[test]
+    fn default_source_is_omitted_on_the_wire() {
+        // The suite adapter (vettd.ts) fills `source` itself and relies on the
+        // field being absent for first-party findings — see is_default_source.
+        let f = minimal_finding(FindingCategory::Security, Severity::Low);
+        let v = serde_json::to_value(&f).unwrap();
+        assert!(
+            v.get("source").is_none(),
+            "default source must be omitted, not serialised"
         );
     }
 

@@ -5,7 +5,7 @@
 
 /// Scanner version. Bump when the scanner's output shape or rule set changes,
 /// so callers can detect stale scan results and trigger re-scans.
-pub const CURRENT_SCANNER_VERSION: u32 = 9;
+pub const CURRENT_SCANNER_VERSION: u32 = 1;
 
 /// Default `source` value for findings produced by this scanner.
 pub const DEFAULT_SOURCE: &str = "vettd";

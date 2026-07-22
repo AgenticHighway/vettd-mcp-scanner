@@ -35,10 +35,15 @@ pub fn scan_asset(text_files: &HashMap<String, String>, all_paths: &[String]) ->
     let has_mcp_config = text_files.iter().any(|(path, content)| {
         MCP_CONFIG_FILENAMES.contains(&path.as_str())
             || content.contains(MCP_SERVERS_KEY)
-            || (path.ends_with("package.json") && content.contains(MCP_PACKAGE_PREFIX))
+            || ((path == "package.json" || path.ends_with("/package.json"))
+                && content.contains(MCP_PACKAGE_PREFIX))
     });
 
     // TODO: run your checks here and populate `findings`.
+    //
+    // No `VTD-####` rule-ID block is allocated for this scanner yet — it's a
+    // shared numbering scheme across vettd scanners. Claim a block from that
+    // shared registry before assigning real `Finding::rule_id` values.
     ScanResult {
         findings: Vec::new(),
         has_mcp_config,
