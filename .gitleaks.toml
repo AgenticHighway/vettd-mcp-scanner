@@ -1,4 +1,4 @@
-title = "vettd-skill-scanner gitleaks config"
+title = "mcp-scanner gitleaks config"
 
 [extend]
 useDefault = true

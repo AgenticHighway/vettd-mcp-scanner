@@ -1,13 +1,11 @@
 [package]
-name = "vettd-skill-scanner"
+name = "mcp-scanner"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 publish = false
-description = "Pure, I/O-free skill scanner for the vettd scanner pipeline."
+description = "Pure, I/O-free MCP scanner adapter template."
 
 [dependencies]
 serde = { workspace = true }
 serde_json = { workspace = true }
-regex = { workspace = true }
-base64 = { workspace = true }

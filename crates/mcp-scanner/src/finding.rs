@@ -1,6 +1,6 @@
 //! Canonical `Finding` type and associated enums.
 //!
-//! These types define the vettd wire format for per-asset skill findings.
+//! These types define the vettd wire format for per-asset findings.
 //! Serde attributes on every type are part of the public contract — do not
 //! change them without a corresponding wire-format version bump.
 
@@ -12,9 +12,10 @@ fn default_source() -> String {
     DEFAULT_SOURCE.to_string()
 }
 
-// vettd's skill-analyzer never sets the `source` field on its findings, so it
-// is absent (null) in the wire format. For parity we omit the field when it
-// carries the default "vettd" value, matching vettd's implicit-null behavior.
+// vettd's first-party analyzers never set the `source` field on their
+// findings, so it is absent (null) in the wire format. For parity we omit
+// the field when it carries the default "vettd" value, matching that
+// implicit-null behavior.
 fn is_default_source(s: &str) -> bool {
     s == DEFAULT_SOURCE
 }
@@ -23,7 +24,7 @@ fn is_default_source(s: &str) -> bool {
 // Finding
 // ---------------------------------------------------------------------------
 
-/// A single check result produced by the skill scanner for one asset.
+/// A single check result produced by the scanner for one asset.
 ///
 /// Maps onto `AssetFinding` in the vettd web app (`packages/types/src/asset-finding.ts`).
 /// Fields that are server-computed (`id`, `skillAuditId`, `fingerprint`, `sources`, `index`)
@@ -95,7 +96,7 @@ pub struct Finding {
 // Enums
 // ---------------------------------------------------------------------------
 
-/// Which aspect of a skill this finding addresses.
+/// Which aspect of the scanned asset this finding addresses.
 ///
 /// Serialises to kebab-case to match the vettd wire format (`"best-practices"`).
 /// `#[non_exhaustive]` allows adding categories in future wire-format revisions

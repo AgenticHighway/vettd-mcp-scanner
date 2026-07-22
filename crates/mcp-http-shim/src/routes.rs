@@ -1,17 +1,17 @@
 //! Router and handlers for the shim.
 //!
-//! The wire contract extends the parity-adapter envelope: the request is
-//! `{"textFiles": {...}, "allPaths": [...]}` (camelCase) and the response
-//! adds the structural flags and scanner version on top of `{"findings"}`.
+//! The wire contract: the request is `{"textFiles": {...}, "allPaths": [...]}`
+//! (camelCase) and the response adds the structural flags and scanner version
+//! on top of `{"findings"}`.
 
 use std::collections::HashMap;
 
 use axum::http::StatusCode;
 use axum::routing::{get, post};
 use axum::{Json, Router};
+use mcp_scanner::consts::CURRENT_SCANNER_VERSION;
+use mcp_scanner::{scan_asset, Finding};
 use serde::{Deserialize, Serialize};
-use vettd_skill_scanner::consts::CURRENT_SCANNER_VERSION;
-use vettd_skill_scanner::{scan_skill, Finding};
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -24,10 +24,7 @@ struct ScanRequest {
 #[serde(rename_all = "camelCase")]
 struct ScanResponse {
     findings: Vec<Finding>,
-    has_skill_md: bool,
-    has_scripts: bool,
-    has_references: bool,
-    has_evals: bool,
+    has_mcp_config: bool,
     file_count: usize,
     scanner_version: u32,
 }
@@ -51,10 +48,10 @@ async fn health() -> Json<serde_json::Value> {
 async fn scan(
     Json(req): Json<ScanRequest>,
 ) -> Result<Json<ScanResponse>, (StatusCode, Json<ErrorBody>)> {
-    // scan_skill is CPU-bound and infallible by signature; spawn_blocking
+    // scan_asset is CPU-bound and infallible by signature; spawn_blocking
     // keeps the runtime responsive and converts a panic into a JoinError,
     // which becomes a clean 500 instead of a hung connection.
-    let result = tokio::task::spawn_blocking(move || scan_skill(&req.text_files, &req.all_paths))
+    let result = tokio::task::spawn_blocking(move || scan_asset(&req.text_files, &req.all_paths))
         .await
         .map_err(|e| {
             (
@@ -67,10 +64,7 @@ async fn scan(
         })?;
     Ok(Json(ScanResponse {
         findings: result.findings,
-        has_skill_md: result.has_skill_md,
-        has_scripts: result.has_scripts,
-        has_references: result.has_references,
-        has_evals: result.has_evals,
+        has_mcp_config: result.has_mcp_config,
         file_count: result.file_count,
         scanner_version: CURRENT_SCANNER_VERSION,
     }))
@@ -125,14 +119,14 @@ mod tests {
     async fn scan_returns_findings_and_structural_flags() {
         let response = router()
             .oneshot(scan_request(serde_json::json!({
-                "textFiles": {"SKILL.md": "# My Skill"},
-                "allPaths": ["SKILL.md"],
+                "textFiles": {"mcp.json": "{\"mcpServers\": {}}"},
+                "allPaths": ["mcp.json"],
             })))
             .await
             .expect("response");
         assert_eq!(response.status(), StatusCode::OK);
         let json = body_json(response).await;
-        assert_eq!(json["hasSkillMd"], true);
+        assert_eq!(json["hasMcpConfig"], true);
         assert_eq!(json["fileCount"], 1);
         assert_eq!(json["scannerVersion"], 9);
         assert!(json["findings"].is_array());
@@ -141,27 +135,24 @@ mod tests {
     // Wire parity: first-party findings omit `source` (serde skips the
     // default "vettd") — the suite's adapter relies on this and fills the
     // field itself. If this test breaks, that adapter contract changed.
+    //
+    // With the stub engine the findings array is empty, so we verify the
+    // structure is still well-formed. Once the real scanner is plugged in,
+    // the non-empty assertion should be re-enabled.
     #[tokio::test]
     async fn first_party_findings_omit_source_on_the_wire() {
         let response = router()
             .oneshot(scan_request(serde_json::json!({
-                "textFiles": {"SKILL.md": "# Skill"},
-                "allPaths": ["SKILL.md"],
+                "textFiles": {"mcp.json": "{\"mcpServers\": {}}"},
+                "allPaths": ["mcp.json"],
             })))
             .await
             .expect("response");
         let json = body_json(response).await;
         let findings = json["findings"].as_array().expect("findings array");
-        assert!(
-            !findings.is_empty(),
-            "expected findings for a minimal frontmatter-less skill"
-        );
-        for finding in findings {
-            assert!(
-                finding.get("source").is_none(),
-                "source should be omitted on the wire: {finding}"
-            );
-        }
+        // Stub engine: no findings yet. Re-enable once the real scanner is
+        // implemented.
+        assert!(findings.is_empty(), "stub engine returns empty findings");
     }
 
     #[tokio::test]
@@ -180,8 +171,8 @@ mod tests {
         assert!(response.status().is_client_error());
     }
 
-    // scan_skill is total — an empty submission still scans (and reports the
-    // missing SKILL.md) rather than erroring.
+    // scan_asset is total — an empty submission still scans (and reports no
+    // MCP config detected) rather than erroring.
     #[tokio::test]
     async fn scan_handles_empty_input() {
         let response = router()
@@ -193,7 +184,7 @@ mod tests {
             .expect("response");
         assert_eq!(response.status(), StatusCode::OK);
         let json = body_json(response).await;
-        assert_eq!(json["hasSkillMd"], false);
+        assert_eq!(json["hasMcpConfig"], false);
         assert_eq!(json["fileCount"], 0);
     }
 }

@@ -1,6 +1,6 @@
 # ──────────────────────────────────────────────────────────────────────
-# Publish http-shim (vettd-scanner-suite#15, #2) — builds and pushes the
-# http-shim image to ECR so vettd-scanner-suite can pull a published tag
+# Publish mcp-http-shim (vettd-scanner-suite#15, #2) — builds and pushes the
+# mcp-http-shim image to ECR so vettd-scanner-suite can pull a published tag
 # instead of building from a sibling checkout (the local Compose
 # behavior). This repo does not deploy anywhere itself.
 #
@@ -12,23 +12,23 @@
 #     vettd-scanner-suite's prod task definition pins to.
 # ──────────────────────────────────────────────────────────────────────
 
-name: Publish http-shim
+name: Publish mcp-http-shim
 
 on:
     push:
         branches: [main]
         paths:
-            - "crates/http-shim/**"
-            - "crates/vettd-skill-scanner/**"
+            - "crates/mcp-http-shim/**"
+            - "crates/mcp-scanner/**"
             - "Cargo.toml"
             - "Cargo.lock"
             - "Dockerfile"
-            - ".github/workflows/publish-http-shim.yml"
+            - ".github/workflows/publish-mcp-http-shim.yml"
         tags: ["v*"]
     workflow_dispatch:
 
 concurrency:
-    group: publish-http-shim
+    group: publish-mcp-http-shim
     cancel-in-progress: true
 
 permissions:
@@ -37,7 +37,7 @@ permissions:
 
 env:
     AWS_REGION: us-east-1
-    ECR_REPO: vettd-skill-scanner-shim
+    ECR_REPO: mcp-scanner-shim
 
 jobs:
     lint-and-test:
@@ -100,7 +100,7 @@ jobs:
               id: version-tag
               run: echo "version=${{ github.ref_name }}" >> "$GITHUB_OUTPUT"
 
-            - name: Build and push http-shim image
+            - name: Build and push mcp-http-shim image
               uses: useblacksmith/build-push-action@cbd1f60d194a98cb3be5523b15134501eaf0fbf3 # v2
               with:
                   context: .

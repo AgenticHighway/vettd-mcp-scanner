@@ -1,4 +1,4 @@
-//! Localhost HTTP shim exposing `vettd-skill-scanner` to the scanner suite.
+//! Localhost HTTP shim exposing `mcp-scanner` to the scanner suite.
 //!
 //! Endpoints (`routes.rs`): `GET /health` and `POST /scan`. The listen port
 //! comes from the `VETTD_SHIM_PORT` env var (default 8788), matching the
@@ -10,8 +10,8 @@
 //! e.g. `0.0.0.0` when the shim runs in its own container and is reached over
 //! a Docker Compose network instead of localhost (see vettd-scanner-suite#12).
 //!
-//! Like `parity-adapter`, this crate lives outside the scanner library to
-//! preserve that crate's zero-I/O guarantee.
+//! This crate lives outside the scanner library to preserve that crate's
+//! zero-I/O guarantee.
 
 mod routes;
 
@@ -29,7 +29,7 @@ async fn main() -> ExitCode {
         Ok(raw) => match raw.parse::<u16>() {
             Ok(port) => port,
             Err(_) => {
-                eprintln!("http-shim: invalid {PORT_ENV} value: {raw:?}");
+                eprintln!("mcp-http-shim: invalid {PORT_ENV} value: {raw:?}");
                 return ExitCode::FAILURE;
             }
         },
@@ -41,18 +41,18 @@ async fn main() -> ExitCode {
     let addr: SocketAddr = match format!("{bind_addr}:{port}").parse() {
         Ok(addr) => addr,
         Err(e) => {
-            eprintln!("http-shim: invalid bind address: {e}");
+            eprintln!("mcp-http-shim: invalid bind address: {e}");
             return ExitCode::FAILURE;
         }
     };
     let listener = match tokio::net::TcpListener::bind(addr).await {
         Ok(listener) => listener,
         Err(e) => {
-            eprintln!("http-shim: failed to bind {addr}: {e}");
+            eprintln!("mcp-http-shim: failed to bind {addr}: {e}");
             return ExitCode::FAILURE;
         }
     };
-    eprintln!("http-shim: listening on http://{addr}");
+    eprintln!("mcp-http-shim: listening on http://{addr}");
 
     let shutdown = async {
         let _ = tokio::signal::ctrl_c().await;
@@ -61,7 +61,7 @@ async fn main() -> ExitCode {
         .with_graceful_shutdown(shutdown)
         .await
     {
-        eprintln!("http-shim: server error: {e}");
+        eprintln!("mcp-http-shim: server error: {e}");
         return ExitCode::FAILURE;
     }
     ExitCode::SUCCESS

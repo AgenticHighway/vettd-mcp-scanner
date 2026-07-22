@@ -5,33 +5,27 @@ safely in this repository.
 
 ## Project overview
 
-- `vettd-skill-scanner` is a pure, I/O-free Rust library that scans AI skill
-  packages (SKILL.md + bundled files) for structural, security, and
-  best-practice findings.
+- `mcp-scanner` is an MCP scanner adapter template: a pure, I/O-free Rust
+  library plus an HTTP connector, intended as a starting point for a new
+  scanner implementation.
+- The scanning engine itself is a stub (`crates/mcp-scanner/src/scanner.rs`)
+  — replace `scan_asset` with real logic. The external integration surface
+  (types, HTTP shim) is intact and meant to be reused as-is.
 - The scanner performs no filesystem I/O, no network access, and no
   stdout/stderr output. All inputs are pre-loaded by the caller.
-- This repo was extracted from `vettd-cli`, which remains its primary
-  first-party consumer via a pinned Cargo `git` dependency.
 
 ## Repo shape
 
-- `crates/vettd-skill-scanner/` — the scanner engine
-- `crates/http-shim/` — localhost HTTP sidecar (`GET /health` + `POST /scan`)
-  through which the scanner suite calls the scanner; the production
-  integration path for non-Rust consumers
-- `crates/parity-adapter/` — subprocess entry point used by the `parity/`
-  test harness only (stdin/stdout JSON protocol, documented in the crate's
-  `main.rs`) — see the gotcha under Notes for agents
-- `parity/` — temporary Rust-vs-TypeScript parity test harness; see
-  [AgenticHighway/vettd#642](https://github.com/AgenticHighway/vettd/issues/642)
-  for removal criteria. Do not extend this harness — it is not meant to
-  become permanent infrastructure.
+- `crates/mcp-scanner/` — the scanner engine (stub)
+- `crates/mcp-http-shim/` — localhost HTTP sidecar (`GET /health` + `POST /scan`)
+  through which callers reach the scanner; the production integration path
+  for non-Rust consumers
 
 ## Working norms
 
 - Keep changes small and focused.
 - Preserve the crate's zero-I/O contract — no filesystem, network, or
-  console output from `vettd-skill-scanner` itself.
+  console output from `mcp-scanner` itself.
 - Add or update tests when behavior changes.
 - Commit messages must be **under 100 characters** (subject line).
 
@@ -130,11 +124,5 @@ cargo test
 
 ## Notes for agents
 
-- This crate is consumed by other repos at a pinned git revision — a
-  breaking change here requires the consumer to bump its pin deliberately,
-  it will not happen silently.
-- **Known gotcha:** `parity-adapter` and `parity/` are a testing tool only
-  (cross-language Rust-vs-TS output parity checks, see #642). They are not a
-  production integration path — do not treat this subprocess/JSON boundary
-  as how any real consumer (vettd-cli, the scanner suite) talks to this
-  crate in prod.
+- This is a template repo. `scan_asset` in `crates/mcp-scanner/src/scanner.rs`
+  is a stub — replace it with real scanning logic.
